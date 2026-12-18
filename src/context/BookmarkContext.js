@@ -33,6 +33,12 @@ const bookmarkReducer = (state, action) => {
           ? { ...bookmark, note: action.payload.note }
           : bookmark
       );
+    case 'SET_TAGS':
+      return state.map((bookmark) =>
+        bookmark.id === action.payload.id
+          ? { ...bookmark, tags: action.payload.tags }
+          : bookmark
+      );
     case 'IMPORT_BOOKMARKS': {
       const incoming = Array.isArray(action.payload) ? action.payload : [];
       const existingIds = new Set(state.map((b) => b.id));
@@ -87,6 +93,13 @@ export const BookmarkProvider = ({ children }) => {
     dispatch({ type: 'ADD_NOTE', payload: { id: repositoryId, note } });
   };
 
+  const setBookmarkTags = (repositoryId, tags) => {
+    const cleanTags = Array.from(
+      new Set((tags || []).map((t) => t.trim()).filter(Boolean))
+    ).slice(0, 6);
+    dispatch({ type: 'SET_TAGS', payload: { id: repositoryId, tags: cleanTags } });
+  };
+
   const importBookmarks = (items) => {
     dispatch({ type: 'IMPORT_BOOKMARKS', payload: items });
   };
@@ -103,6 +116,7 @@ export const BookmarkProvider = ({ children }) => {
         removeBookmark,
         isBookmarked,
         addNote,
+        setBookmarkTags,
         importBookmarks,
         clearBookmarks,
       }}

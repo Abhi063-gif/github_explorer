@@ -1,9 +1,10 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Star, GitFork, AlertCircle, ExternalLink, GitCompare, Clock } from 'lucide-react';
 import { BookmarkButton } from './BookmarkButton';
 import { useCompare } from '../../context/CompareContext';
 import { formatNumber, formatLanguageColor } from '../../utils/formatters';
-import { formatRelativeTime } from '../../utils/dateHelpers';
+import { formatRelativeTime, getRepoHealth } from '../../utils/dateHelpers';
 
 export const RepositoryCard = ({ repository, onClick, footerExtra = null }) => {
   const {
@@ -22,6 +23,7 @@ export const RepositoryCard = ({ repository, onClick, footerExtra = null }) => {
 
   const { isInCompare, toggleCompare } = useCompare();
   const comparing = isInCompare(repository);
+  const health = getRepoHealth(repository);
 
   const handleCompareClick = (e) => {
     e.stopPropagation();
@@ -46,9 +48,13 @@ export const RepositoryCard = ({ repository, onClick, footerExtra = null }) => {
             <h3 className="font-semibold text-base text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
               {name}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <Link
+              to={`/user/${owner?.login}`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline truncate inline-block max-w-full"
+            >
               {owner?.login}
-            </p>
+            </Link>
           </div>
         </div>
 
@@ -124,11 +130,20 @@ export const RepositoryCard = ({ repository, onClick, footerExtra = null }) => {
           <AlertCircle className="w-3.5 h-3.5 text-slate-400" />
           {formatNumber(open_issues_count)}
         </span>
-        {license?.spdx_id && license.spdx_id !== 'NOASSERTION' && (
-          <span className="ml-auto px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-            {license.spdx_id}
+        <div className="ml-auto flex items-center gap-1.5">
+          <span
+            title={health.description}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${health.badgeClass}`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${health.dotClass}`} />
+            {health.label}
           </span>
-        )}
+          {license?.spdx_id && license.spdx_id !== 'NOASSERTION' && (
+            <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+              {license.spdx_id}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Footer */}

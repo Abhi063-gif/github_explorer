@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   Star,
   GitFork,
@@ -16,6 +18,7 @@ import {
   Globe,
   GitCompare,
   BarChart3,
+  Code2,
 } from 'lucide-react';
 import { githubAPI } from '../services/gitHubAPI';
 import { StarsChart } from '../components/charts/StarsChart';
@@ -26,7 +29,7 @@ import { BookmarkButton } from '../components/repository/BookmarkButton';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useCompare } from '../context/CompareContext';
 import { formatNumber, formatDate, formatBytes, formatLanguageColor } from '../utils/formatters';
-import { formatRelativeTime } from '../utils/dateHelpers';
+import { formatRelativeTime, getRepoHealth } from '../utils/dateHelpers';
 
 export const RepositoryDetail = () => {
   const { owner, name } = useParams();
@@ -180,6 +183,7 @@ export const RepositoryDetail = () => {
 
   const watchersCount = repository.subscribers_count ?? repository.watchers_count ?? 0;
   const comparing = isInCompare(repository);
+  const health = getRepoHealth(repository);
 
   const tabs = [
     { id: 'overview', name: 'Overview', icon: Code },
@@ -208,13 +212,25 @@ export const RepositoryDetail = () => {
                   Explore
                 </Link>
                 <span className="text-slate-400">/</span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <Link
+                  to={`/user/${repository.owner?.login}`}
+                  className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline"
+                >
                   {repository.owner?.login}
+                </Link>
+              </div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white break-words">
+                  {repository.name}
+                </h1>
+                <span
+                  title={health.description}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${health.badgeClass}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${health.dotClass}`} />
+                  {health.label}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white break-words">
-                {repository.name}
-              </h1>
               <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                 {repository.description || 'No description provided for this repository.'}
               </p>
@@ -267,6 +283,17 @@ export const RepositoryDetail = () => {
                 </>
               )}
             </button>
+
+            <a
+              href={`https://github.dev/${repository.owner?.login}/${repository.name}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open repository in VS Code on github.dev"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Code2 className="w-4 h-4 text-indigo-500" />
+              github.dev
+            </a>
 
             <a
               href={repository.html_url}
@@ -547,10 +574,100 @@ export const RepositoryDetail = () => {
           {activeTab === 'readme' && (
             <div>
               {readme ? (
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 overflow-x-auto">
-                  <pre className="whitespace-pre-wrap font-mono text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <div className="rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-6 overflow-x-auto text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      h1: ({ children }) => (
+                        <h1 className="text-2xl font-bold text-slate-900 dark:text-white pb-2 mb-4 border-b border-slate-200 dark:border-slate-800">
+                          {children}
+                        </h1>
+                      ),
+                      h2: ({ children }) => (
+                        <h2 className="text-xl font-semibold text-slate-900 dark:text-white mt-6 mb-3 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                          {children}
+                        </h2>
+                      ),
+                      h3: ({ children }) => (
+                        <h3 className="text-base font-semibold text-slate-900 dark:text-white mt-5 mb-2">
+                          {children}
+                        </h3>
+                      ),
+                      p: ({ children }) => <p className="mb-3 leading-relaxed">{children}</p>,
+                      ul: ({ children }) => (
+                        <ul className="list-disc pl-6 mb-3 space-y-1">{children}</ul>
+                      ),
+                      ol: ({ children }) => (
+                        <ol className="list-decimal pl-6 mb-3 space-y-1">{children}</ol>
+                      ),
+                      a: ({ href, children }) => {
+                        const resolved =
+                          href && !href.startsWith('http') && !href.startsWith('#')
+                            ? `https://github.com/${owner}/${name}/blob/${repository.default_branch || 'main'}/${href.replace(/^\.?\//, '')}`
+                            : href;
+                        return (
+                          <a
+                            href={resolved}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                          >
+                            {children}
+                          </a>
+                        );
+                      },
+                      img: ({ src, alt }) => {
+                        const resolved =
+                          src && !src.startsWith('http')
+                            ? `https://raw.githubusercontent.com/${owner}/${name}/${repository.default_branch || 'main'}/${src.replace(/^\.?\//, '')}`
+                            : src;
+                        return (
+                          <img
+                            src={resolved}
+                            alt={alt || ''}
+                            className="max-w-full rounded-lg my-2 inline-block"
+                          />
+                        );
+                      },
+                      code: ({ inline, className, children }) =>
+                        inline ? (
+                          <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs text-indigo-600 dark:text-indigo-300">
+                            {children}
+                          </code>
+                        ) : (
+                          <code className={`font-mono text-xs ${className || ''}`}>{children}</code>
+                        ),
+                      pre: ({ children }) => (
+                        <pre className="p-4 rounded-xl bg-slate-900 text-slate-100 overflow-x-auto my-3 text-xs">
+                          {children}
+                        </pre>
+                      ),
+                      blockquote: ({ children }) => (
+                        <blockquote className="border-l-4 border-indigo-500 pl-4 italic text-slate-500 dark:text-slate-400 my-3">
+                          {children}
+                        </blockquote>
+                      ),
+                      table: ({ children }) => (
+                        <div className="overflow-x-auto my-4">
+                          <table className="w-full text-left border-collapse border border-slate-200 dark:border-slate-800 text-xs">
+                            {children}
+                          </table>
+                        </div>
+                      ),
+                      th: ({ children }) => (
+                        <th className="p-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-semibold">
+                          {children}
+                        </th>
+                      ),
+                      td: ({ children }) => (
+                        <td className="p-2.5 border border-slate-200 dark:border-slate-800">
+                          {children}
+                        </td>
+                      ),
+                    }}
+                  >
                     {readme}
-                  </pre>
+                  </ReactMarkdown>
                 </div>
               ) : (
                 <p className="text-sm text-slate-500 dark:text-slate-400">

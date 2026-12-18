@@ -416,6 +416,36 @@ export async function getRepositoryStats(owner, repo, options = {}) {
   return result;
 }
 
+export async function getUserProfile(username, options = {}) {
+  const cacheKey = `user:${username}`;
+  if (!options.forceRefresh) {
+    const cached = getFromCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const response = await api.get(`/users/${username}`, { signal: options.signal });
+  setInCache(cacheKey, response.data, DETAIL_CACHE_TTL_MS);
+  return response.data;
+}
+
+export async function getUserRepos(username, options = {}) {
+  const cacheKey = `user-repos:${username}`;
+  if (!options.forceRefresh) {
+    const cached = getFromCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const response = await api.get(`/users/${username}/repos`, {
+    params: { sort: 'updated', per_page: 30 },
+    signal: options.signal,
+  });
+  const sorted = Array.isArray(response.data)
+    ? [...response.data].sort((a, b) => (b.stargazers_count || 0) - (a.stargazers_count || 0))
+    : [];
+  setInCache(cacheKey, sorted, DETAIL_CACHE_TTL_MS);
+  return sorted;
+}
+
 export async function fetchRateLimitStatus() {
   const response = await api.get('/rate_limit');
   const core = response.data?.resources?.core;
@@ -441,6 +471,8 @@ export const githubAPI = {
   getRepositoryStats,
   getLanguages,
   getRepositoryReadme,
+  getUserProfile,
+  getUserRepos,
   fetchRateLimitStatus,
   getUserToken,
   setUserToken,

@@ -1,13 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 import { formatNumber, formatBytes, formatLanguageColor } from './utils/formatters';
-import { formatDateForAPI, getDateDaysAgo } from './utils/dateHelpers';
+import { formatDateForAPI, getDateDaysAgo, getRepoHealth } from './utils/dateHelpers';
 
 jest.mock('react-chartjs-2', () => ({
   Line: () => <div data-testid="mock-line-chart" />,
   Doughnut: () => <div data-testid="mock-doughnut-chart" />,
   Bar: () => <div data-testid="mock-bar-chart" />,
 }));
+
+jest.mock('react-markdown', () => ({ children }) => <div>{children}</div>);
+jest.mock('remark-gfm', () => () => {});
 
 test('renders GitHub Explorer navigation and hero title', () => {
   render(<App />);
@@ -28,7 +31,16 @@ test('formatters handle numbers, bytes, and language colors safely', () => {
   expect(formatLanguageColor(null)).toBe('#64748b');
 });
 
-test('date helpers return ISO YYYY-MM-DD strings', () => {
+test('date helpers and repo health classifier return expected labels', () => {
   expect(formatDateForAPI('2026-05-10T12:00:00Z')).toBe('2026-05-10');
   expect(getDateDaysAgo(7)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+  expect(getRepoHealth({ archived: true }).label).toBe('Archived');
+  expect(getRepoHealth({ pushed_at: new Date().toISOString() }).label).toBe('Active');
+  expect(
+    getRepoHealth({ pushed_at: new Date(Date.now() - 90 * 86400000).toISOString() }).label
+  ).toBe('Maintained');
+  expect(
+    getRepoHealth({ pushed_at: new Date(Date.now() - 400 * 86400000).toISOString() }).label
+  ).toBe('Stale');
 });

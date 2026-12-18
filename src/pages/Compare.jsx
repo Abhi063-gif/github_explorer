@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar } from 'react-chartjs-2';
 import {
@@ -10,15 +10,16 @@ import {
   Tooltip,
   Legend,
 } from 'chart.js';
-import { GitCompare, X, ExternalLink, ArrowLeft, Trash2 } from 'lucide-react';
+import { GitCompare, X, ExternalLink, ArrowLeft, Trash2, Copy, Check } from 'lucide-react';
 import { useCompare } from '../context/CompareContext';
 import { formatNumber, formatDate, formatBytes, formatLanguageColor } from '../utils/formatters';
-import { formatRelativeTime } from '../utils/dateHelpers';
+import { formatRelativeTime, getRepoHealth } from '../utils/dateHelpers';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 export const Compare = () => {
   const { compareList, removeCompare, clearCompare } = useCompare();
+  const [copiedMd, setCopiedMd] = useState(false);
 
   const chartData = useMemo(() => {
     return {
@@ -96,9 +97,22 @@ export const Compare = () => {
   }
 
   const rows = [
-    { label: 'Stars', render: (r) => formatNumber(r.stargazers_count) },
-    { label: 'Forks', render: (r) => formatNumber(r.forks_count) },
-    { label: 'Open Issues', render: (r) => formatNumber(r.open_issues_count) },
+    { label: 'Stars', render: (r) => formatNumber(r.stargazers_count), text: (r) => formatNumber(r.stargazers_count) },
+    { label: 'Forks', render: (r) => formatNumber(r.forks_count), text: (r) => formatNumber(r.forks_count) },
+    { label: 'Open Issues', render: (r) => formatNumber(r.open_issues_count), text: (r) => formatNumber(r.open_issues_count) },
+    {
+      label: 'Health',
+      render: (r) => {
+        const h = getRepoHealth(r);
+        return (
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${h.badgeClass}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${h.dotClass}`} />
+            {h.label}
+          </span>
+        );
+      },
+      text: (r) => getRepoHealth(r).label,
+    },
     {
       label: 'Primary Language',
       render: (r) =>
@@ -113,13 +127,34 @@ export const Compare = () => {
         ) : (
           'Unspecified'
         ),
+      text: (r) => r.language || 'Unspecified',
     },
-    { label: 'License', render: (r) => r.license?.spdx_id || r.license?.name || 'None' },
-    { label: 'Size', render: (r) => formatBytes(r.size) },
-    { label: 'Default Branch', render: (r) => r.default_branch || 'main' },
-    { label: 'Created', render: (r) => formatDate(r.created_at) },
-    { label: 'Last Push', render: (r) => formatRelativeTime(r.pushed_at) },
+    {
+      label: 'License',
+      render: (r) => r.license?.spdx_id || r.license?.name || 'None',
+      text: (r) => r.license?.spdx_id || r.license?.name || 'None',
+    },
+    { label: 'Size', render: (r) => formatBytes(r.size), text: (r) => formatBytes(r.size) },
+    { label: 'Default Branch', render: (r) => r.default_branch || 'main', text: (r) => r.default_branch || 'main' },
+    { label: 'Created', render: (r) => formatDate(r.created_at), text: (r) => formatDate(r.created_at) },
+    { label: 'Last Push', render: (r) => formatRelativeTime(r.pushed_at), text: (r) => formatRelativeTime(r.pushed_at) },
   ];
+
+  const handleCopyMarkdown = async () => {
+    const header = `| Metric | ${compareList.map((r) => `[${r.full_name}](${r.html_url})`).join(' | ')} |`;
+    const divider = `| --- | ${compareList.map(() => '---').join(' | ')} |`;
+    const body = rows.map(
+      (row) => `| ${row.label} | ${compareList.map((r) => row.text(r)).join(' | ')} |`
+    );
+    const markdown = [header, divider, ...body].join('\n');
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -133,7 +168,24 @@ export const Compare = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopyMarkdown}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-sm"
+          >
+            {copiedMd ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                Copied Markdown!
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                Copy Markdown Table
+              </>
+            )}
+          </button>
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"

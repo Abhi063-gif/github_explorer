@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Bookmarks } from './pages/Bookmarks';
 import { Compare } from './pages/Compare';
 import { RepositoryDetail } from './pages/RepositoryDetail';
+import { UserProfile } from './pages/UserProfile';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import './styles/index.css';
 
@@ -41,6 +42,7 @@ function App() {
                   <Route path="/bookmarks" element={<Bookmarks />} />
                   <Route path="/compare" element={<Compare />} />
                   <Route path="/repo/:owner/:name" element={<RepositoryDetail />} />
+                  <Route path="/user/:username" element={<UserProfile />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Layout>
