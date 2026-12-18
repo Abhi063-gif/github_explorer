@@ -1,13 +1,13 @@
 {
   "files": {
     "main.css": "/github_explorer/static/css/main.89b33c53.css",
-    "main.js": "/github_explorer/static/js/main.bd102a05.js",
+    "main.js": "/github_explorer/static/js/main.a5632006.js",
     "index.html": "/github_explorer/index.html",
     "main.89b33c53.css.map": "/github_explorer/static/css/main.89b33c53.css.map",
-    "main.bd102a05.js.map": "/github_explorer/static/js/main.bd102a05.js.map"
+    "main.a5632006.js.map": "/github_explorer/static/js/main.a5632006.js.map"
   },
   "entrypoints": [
     "static/css/main.89b33c53.css",
-    "static/js/main.bd102a05.js"
+    "static/js/main.a5632006.js"
   ]
 }
