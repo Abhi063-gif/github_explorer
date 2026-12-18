@@ -1,13 +1,13 @@
 {
   "files": {
-    "main.css": "/github_explorer/static/css/main.89b33c53.css",
-    "main.js": "/github_explorer/static/js/main.a5632006.js",
-    "index.html": "/github_explorer/index.html",
-    "main.89b33c53.css.map": "/github_explorer/static/css/main.89b33c53.css.map",
-    "main.a5632006.js.map": "/github_explorer/static/js/main.a5632006.js.map"
+    "main.css": "./static/css/main.48e84446.css",
+    "main.js": "./static/js/main.dc8866fc.js",
+    "index.html": "./index.html",
+    "main.48e84446.css.map": "./static/css/main.48e84446.css.map",
+    "main.dc8866fc.js.map": "./static/js/main.dc8866fc.js.map"
   },
   "entrypoints": [
-    "static/css/main.89b33c53.css",
-    "static/js/main.a5632006.js"
+    "static/css/main.48e84446.css",
+    "static/js/main.dc8866fc.js"
   ]
 }
