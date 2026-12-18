@@ -49,6 +49,10 @@ export const CompareProvider = ({ children }) => {
     setCompareList((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const setCompareRepos = (repos) => {
+    setCompareList((repos || []).slice(0, MAX_COMPARE));
+  };
+
   const clearCompare = () => setCompareList([]);
 
   return (
@@ -59,6 +63,7 @@ export const CompareProvider = ({ children }) => {
         isInCompare,
         toggleCompare,
         removeCompare,
+        setCompareRepos,
         clearCompare,
       }}
     >

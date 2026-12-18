@@ -2,11 +2,17 @@ import { render, screen } from '@testing-library/react';
 import App from './App';
 import { formatNumber, formatBytes, formatLanguageColor } from './utils/formatters';
 import { formatDateForAPI, getDateDaysAgo, getRepoHealth } from './utils/dateHelpers';
+import {
+  computeRepoScorecard,
+  parseDependencyManifest,
+  summarizeFileTree,
+} from './utils/repoIntelligence';
 
 jest.mock('react-chartjs-2', () => ({
   Line: () => <div data-testid="mock-line-chart" />,
   Doughnut: () => <div data-testid="mock-doughnut-chart" />,
   Bar: () => <div data-testid="mock-bar-chart" />,
+  Radar: () => <div data-testid="mock-radar-chart" />,
 }));
 
 jest.mock('react-markdown', () => ({ children }) => <div>{children}</div>);
@@ -43,4 +49,47 @@ test('date helpers and repo health classifier return expected labels', () => {
   expect(
     getRepoHealth({ pushed_at: new Date(Date.now() - 400 * 86400000).toISOString() }).label
   ).toBe('Stale');
+});
+
+test('repo intelligence computes scorecard, dependency X-Ray, and tree summary', () => {
+  const scorecard = computeRepoScorecard(
+    {
+      stargazers_count: 50000,
+      forks_count: 8000,
+      pushed_at: new Date().toISOString(),
+      license: { spdx_id: 'MIT' },
+      description: 'Sample framework',
+      homepage: 'https://example.com',
+      topics: ['react', 'ui', 'typescript'],
+    },
+    {
+      contributors: [
+        { login: 'alice', contributions: 60 },
+        { login: 'bob', contributions: 40 },
+      ],
+      releases: [{ tag_name: 'v1.0.0', published_at: new Date().toISOString() }],
+      commitActivity: [{ total: 40 }],
+      issueCounts: { open: 10, closed: 90 },
+    },
+    '# Docs\n'.repeat(100)
+  );
+  expect(scorecard.overall).toBeGreaterThanOrEqual(80);
+  expect(scorecard.busFactor.topShare).toBe(60);
+
+  const manifest = parseDependencyManifest(
+    'package.json',
+    JSON.stringify({ dependencies: { react: '^18.2.0', tailwindcss: '^3.4.0' } })
+  );
+  expect(manifest.detectedStack).toEqual(expect.arrayContaining(['React', 'Tailwind CSS']));
+
+  const tree = summarizeFileTree([
+    { type: 'tree', path: 'src' },
+    { type: 'blob', path: 'src/App.jsx' },
+    { type: 'blob', path: 'src/App.test.js' },
+    { type: 'blob', path: 'README.md' },
+    { type: 'blob', path: 'package.json' },
+  ]);
+  expect(tree.totalFiles).toBe(4);
+  expect(tree.categories.tests).toBe(1);
+  expect(tree.categories.docs).toBe(1);
 });

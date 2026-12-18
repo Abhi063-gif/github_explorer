@@ -446,6 +446,67 @@ export async function getUserRepos(username, options = {}) {
   return sorted;
 }
 
+export async function getUserEvents(username, options = {}) {
+  const cacheKey = `user-events:${username}`;
+  if (!options.forceRefresh) {
+    const cached = getFromCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const response = await api.get(`/users/${username}/events/public`, {
+    params: { per_page: 25 },
+    signal: options.signal,
+  });
+  const events = Array.isArray(response.data) ? response.data : [];
+  setInCache(cacheKey, events, SEARCH_CACHE_TTL_MS);
+  return events;
+}
+
+export async function getRepoTree(owner, repo, branch = 'main', options = {}) {
+  const cacheKey = `tree:${owner}/${repo}:${branch}`;
+  if (!options.forceRefresh) {
+    const cached = getFromCache(cacheKey);
+    if (cached) return cached;
+  }
+
+  const response = await api.get(`/repos/${owner}/${repo}/git/trees/${branch}`, {
+    params: { recursive: 1 },
+    signal: options.signal,
+  });
+  const data = {
+    truncated: Boolean(response.data?.truncated),
+    tree: Array.isArray(response.data?.tree) ? response.data.tree : [],
+  };
+  setInCache(cacheKey, data, DETAIL_CACHE_TTL_MS);
+  return data;
+}
+
+export async function getRepoFileContent(owner, repo, filePath, options = {}) {
+  const cacheKey = `file:${owner}/${repo}:${filePath}`;
+  if (!options.forceRefresh) {
+    const cached = getFromCache(cacheKey);
+    if (cached !== null) return cached;
+  }
+
+  const encodedPath = filePath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+
+  const response = await api.get(`/repos/${owner}/${repo}/contents/${encodedPath}`, {
+    headers: { Accept: 'application/vnd.github.raw+json' },
+    signal: options.signal,
+    transformResponse: [(data) => data],
+  });
+
+  const content =
+    typeof response.data === 'string'
+      ? response.data.slice(0, 80000)
+      : JSON.stringify(response.data, null, 2).slice(0, 80000);
+  setInCache(cacheKey, content, DETAIL_CACHE_TTL_MS);
+  return content;
+}
+
 export async function fetchRateLimitStatus() {
   const response = await api.get('/rate_limit');
   const core = response.data?.resources?.core;
@@ -473,6 +534,9 @@ export const githubAPI = {
   getRepositoryReadme,
   getUserProfile,
   getUserRepos,
+  getUserEvents,
+  getRepoTree,
+  getRepoFileContent,
   fetchRateLimitStatus,
   getUserToken,
   setUserToken,

@@ -25,11 +25,15 @@ import { StarsChart } from '../components/charts/StarsChart';
 import { ContributionsChart } from '../components/charts/ContributionsChart';
 import { IssuesChart } from '../components/charts/IssuesChart';
 import { LanguageDistribution } from '../components/charts/LanguageDistribution';
+import { CommitHeatmap } from '../components/charts/CommitHeatmap';
+import { RepoScorecard } from '../components/charts/RepoScorecard';
+import { CodeExplorer } from '../components/repository/CodeExplorer';
 import { BookmarkButton } from '../components/repository/BookmarkButton';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useCompare } from '../context/CompareContext';
 import { formatNumber, formatDate, formatBytes, formatLanguageColor } from '../utils/formatters';
 import { formatRelativeTime, getRepoHealth } from '../utils/dateHelpers';
+import { computeRepoScorecard } from '../utils/repoIntelligence';
 
 export const RepositoryDetail = () => {
   const { owner, name } = useParams();
@@ -145,6 +149,11 @@ export const RepositoryDetail = () => {
     };
   }, [repository, stats, languages]);
 
+  const scorecard = useMemo(
+    () => computeRepoScorecard(repository, stats, readme),
+    [repository, stats, readme]
+  );
+
   const handleCopyClone = async () => {
     if (!repository?.clone_url) return;
     try {
@@ -186,8 +195,9 @@ export const RepositoryDetail = () => {
   const health = getRepoHealth(repository);
 
   const tabs = [
-    { id: 'overview', name: 'Overview', icon: Code },
-    { id: 'analytics', name: 'Analytics', icon: BarChart3 },
+    { id: 'overview', name: 'Overview & Scorecard', icon: Code },
+    { id: 'code', name: 'Code & Dependencies', icon: Code2 },
+    { id: 'analytics', name: 'Heatmap & Analytics', icon: BarChart3 },
     { id: 'readme', name: 'README', icon: BookOpen },
   ];
 
@@ -380,7 +390,9 @@ export const RepositoryDetail = () => {
 
         <div className="p-6">
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="space-y-8">
+              <RepoScorecard scorecard={scorecard} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Metadata */}
               <div className="space-y-4">
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -528,11 +540,22 @@ export const RepositoryDetail = () => {
                   )}
                 </div>
               </div>
+              </div>
             </div>
           )}
 
+          {activeTab === 'code' && (
+            <CodeExplorer
+              owner={owner}
+              repo={name}
+              defaultBranch={repository.default_branch || 'main'}
+            />
+          )}
+
           {activeTab === 'analytics' && chartData && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-6">
+              <CommitHeatmap commitActivity={stats?.commitActivity} />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {chartData.commitActivityData ? (
                 <StarsChart
                   data={chartData.commitActivityData}
@@ -568,6 +591,7 @@ export const RepositoryDetail = () => {
                   title="Language Composition (% by Bytes)"
                 />
               )}
+              </div>
             </div>
           )}
 
