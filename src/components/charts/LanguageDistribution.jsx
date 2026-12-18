@@ -1,32 +1,32 @@
 import React from 'react';
-import { Pie } from 'react-chartjs-2';
-import {
-  Chart as ChartJS,
-  ArcElement,
-  Tooltip,
-  Legend,
-} from 'chart.js';
+import { Doughnut } from 'react-chartjs-2';
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
-export const LanguageDistribution = ({ data, title = "Language Distribution" }) => {
-  const colors = [
-    'rgba(59, 130, 246, 0.8)',
-    'rgba(16, 185, 129, 0.8)',
-    'rgba(245, 158, 11, 0.8)',
-    'rgba(239, 68, 68, 0.8)',
-    'rgba(139, 92, 246, 0.8)',
-    'rgba(236, 72, 153, 0.8)',
-  ];
+const PALETTE = [
+  '#6366f1',
+  '#10b981',
+  '#f59e0b',
+  '#ec4899',
+  '#06b6d4',
+  '#8b5cf6',
+  '#ef4444',
+  '#64748b',
+];
+
+export const LanguageDistribution = ({ data, title = 'Language Distribution' }) => {
+  const languages = data?.languages || [];
+  const percentages = data?.percentages || [];
 
   const chartData = {
-    labels: data.languages || [],
+    labels: languages,
     datasets: [
       {
-        data: data.percentages || [],
-        backgroundColor: colors,
-        borderColor: colors.map(color => color.replace('0.8', '1')),
-        borderWidth: 2,
+        data: percentages,
+        backgroundColor: languages.map((_, i) => PALETTE[i % PALETTE.length]),
+        borderWidth: 0,
+        hoverOffset: 6,
       },
     ],
   };
@@ -34,25 +34,38 @@ export const LanguageDistribution = ({ data, title = "Language Distribution" }) 
   const options = {
     responsive: true,
     maintainAspectRatio: false,
+    cutout: '58%',
     plugins: {
       legend: {
         position: 'right',
+        labels: {
+          color: '#94a3b8',
+          usePointStyle: true,
+          pointStyle: 'circle',
+          padding: 14,
+          font: { size: 12 },
+        },
       },
       title: {
-        display: true,
+        display: Boolean(title),
         text: title,
-        font: {
-          size: 16,
-          weight: 'bold',
+        color: '#94a3b8',
+        font: { size: 13, weight: '600' },
+        padding: { bottom: 12 },
+      },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+        callbacks: {
+          label: (ctx) => ` ${ctx.label}: ${ctx.parsed}%`,
         },
       },
     },
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="h-64">
-        <Pie data={chartData} options={options} />
+    <div className="surface-card p-5">
+      <div className="h-64 w-full">
+        <Doughnut data={chartData} options={options} />
       </div>
     </div>
   );

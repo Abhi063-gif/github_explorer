@@ -13,17 +13,17 @@ export const BookmarkButton = ({ repository }) => {
 
   return (
     <button
+      type="button"
       aria-label={bookmarked ? 'Remove bookmark' : 'Add bookmark'}
       title={bookmarked ? 'Remove bookmark' : 'Add bookmark'}
       onClick={toggle}
-      className={`p-2 rounded-full transition-colors ${
+      className={`p-1.5 rounded-lg transition-colors ${
         bookmarked
-          ? 'text-yellow-600 hover:text-yellow-700 bg-yellow-50 dark:bg-yellow-900/20'
-          : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700'
+          ? 'text-amber-500 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-950'
+          : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800'
       }`}
     >
-      {bookmarked ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+      {bookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
     </button>
   );
 };
-

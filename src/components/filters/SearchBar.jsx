@@ -1,44 +1,67 @@
-import React from 'react';
-import { Search, X, Sparkles } from 'lucide-react';
+import React, { useRef, useEffect } from 'react';
+import { Search, X } from 'lucide-react';
 
-export const SearchBar = ({ value, onChange, placeholder = "Search repositories..." }) => {
-  const handleClear = () => {
-    onChange('');
+export const SearchBar = ({
+  value,
+  onChange,
+  onSubmit,
+  placeholder = 'Search repositories (e.g. nextjs, topic:ai, user:vercel)...',
+  enableShortcut = false,
+}) => {
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!enableShortcut) return;
+    const handleKeyDown = (e) => {
+      if (
+        e.key === '/' &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA' &&
+        document.activeElement?.tagName !== 'SELECT'
+      ) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [enableShortcut]);
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && onSubmit) {
+      onSubmit(value);
+    }
   };
 
   return (
-    <div className="relative group">
-      {/* Animated Background */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-      
-      {/* Search Container */}
-      <div className="relative backdrop-blur-sm bg-white/90 dark:bg-gray-800/90 rounded-xl border border-white/20 shadow-lg">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-gray-400 group-hover:text-purple-500 transition-colors duration-200" />
-        </div>
-        
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="block w-full pl-12 pr-12 py-4 bg-transparent text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-0 text-lg font-medium"
-          placeholder={placeholder}
-        />
-        
-        {value && (
+    <div className="relative flex items-center">
+      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="w-full pl-10 pr-16 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm transition-shadow"
+      />
+      <div className="absolute right-2.5 flex items-center gap-1.5">
+        {value ? (
           <button
-            onClick={handleClear}
-            className="absolute inset-y-0 right-0 pr-4 flex items-center hover:bg-gray-100 dark:hover:bg-gray-700 rounded-r-xl transition-colors"
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Clear search"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
-            <X className="h-5 w-5 text-gray-400 hover:text-red-500 transition-colors" />
+            <X className="w-4 h-4" />
           </button>
-        )}
-        
-        {/* Floating Animation */}
-        {!value && (
-          <div className="absolute right-4 top-1/2 transform -translate-y-1/2 opacity-30">
-            <Sparkles className="w-5 h-5 text-purple-500 animate-pulse" />
-          </div>
+        ) : (
+          enableShortcut && (
+            <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">
+              /
+            </kbd>
+          )
         )}
       </div>
     </div>

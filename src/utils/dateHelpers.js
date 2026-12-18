@@ -1,26 +1,22 @@
 export const formatRelativeTime = (dateString) => {
+  if (!dateString) return 'Unknown';
   const date = new Date(dateString);
-  const now = new Date();
-  const diffTime = Math.abs(now - date);
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-  const diffMinutes = Math.ceil(diffTime / (1000 * 60));
+  if (Number.isNaN(date.getTime())) return 'Unknown';
 
-  if (diffMinutes < 60) {
-    return `${diffMinutes} minutes ago`;
-  } else if (diffHours < 24) {
-    return `${diffHours} hours ago`;
-  } else if (diffDays === 1) {
-    return 'yesterday';
-  } else if (diffDays < 7) {
-    return `${diffDays} days ago`;
-  } else if (diffDays < 30) {
-    return `${Math.ceil(diffDays / 7)} weeks ago`;
-  } else if (diffDays < 365) {
-    return `${Math.ceil(diffDays / 30)} months ago`;
-  } else {
-    return `${Math.ceil(diffDays / 365)} years ago`;
-  }
+  const now = Date.now();
+  const diffSeconds = Math.max(0, Math.floor((now - date.getTime()) / 1000));
+
+  if (diffSeconds < 60) return 'just now';
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)}mo ago`;
+  return `${Math.floor(diffDays / 365)}y ago`;
 };
 
 export const isDateInRange = (date, startDate, endDate) => {
@@ -35,50 +31,27 @@ export const isDateInRange = (date, startDate, endDate) => {
 
 export const getDateRangePresets = () => {
   const now = new Date();
-  const presets = {};
-
-  // Last 24 hours
-  presets.day = {
-    start: new Date(now.getTime() - 24 * 60 * 60 * 1000),
-    end: now
+  return {
+    day: { start: new Date(now.getTime() - 24 * 60 * 60 * 1000), end: now },
+    week: { start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000), end: now },
+    month: { start: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000), end: now },
+    quarter: { start: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000), end: now },
+    year: { start: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), end: now },
   };
-
-  // Last 7 days
-  presets.week = {
-    start: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
-    end: now
-  };
-
-  // Last 30 days
-  presets.month = {
-    start: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-    end: now
-  };
-
-  // Last 90 days
-  presets.quarter = {
-    start: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000),
-    end: now
-  };
-
-  // Last year
-  presets.year = {
-    start: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
-    end: now
-  };
-
-  return presets;
 };
 
 export const formatDateForAPI = (date) => {
   if (!date) return '';
-  return new Date(date).toISOString().split('T')[0];
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
 };
 
-export const parseISO = (dateString) => {
-  return new Date(dateString);
+export const getDateDaysAgo = (days) => {
+  const d = new Date(Date.now() - days * 86400000);
+  return d.toISOString().split('T')[0];
 };
 
-export const isValidDate = (date) => {
-  return date instanceof Date && !isNaN(date);
-};
+export const parseISO = (dateString) => new Date(dateString);
+
+export const isValidDate = (date) => date instanceof Date && !Number.isNaN(date.getTime());

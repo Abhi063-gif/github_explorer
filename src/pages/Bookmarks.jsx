@@ -1,28 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Trash2,
+  FileText,
+  Download,
+  Upload,
+  Bookmark,
+  ArrowUpDown,
+} from 'lucide-react';
 import { useBookmarks } from '../context/BookmarkContext';
 import { RepositoryCard } from '../components/repository/RepositoryCard';
 import { SearchBar } from '../components/filters/SearchBar';
-import { Trash2, FileText } from 'lucide-react';
 
 export const Bookmarks = () => {
-  const { bookmarks, removeBookmark, addNote } = useBookmarks();
+  const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const { bookmarks, removeBookmark, addNote, importBookmarks } = useBookmarks();
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('dateAdded');
   const [selectedRepo, setSelectedRepo] = useState(null);
   const [noteText, setNoteText] = useState('');
+  const [importStatus, setImportStatus] = useState('');
 
-  const filteredBookmarks = bookmarks.filter(repo =>
-    repo.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    repo.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredBookmarks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = bookmarks.filter(
+      (repo) =>
+        repo.name?.toLowerCase().includes(q) ||
+        repo.owner?.login?.toLowerCase().includes(q) ||
+        repo.description?.toLowerCase().includes(q) ||
+        repo.note?.toLowerCase().includes(q)
+    );
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'stars') return (b.stargazers_count || 0) - (a.stargazers_count || 0);
+      if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+      return new Date(b.dateAdded || 0) - new Date(a.dateAdded || 0);
+    });
+  }, [bookmarks, searchQuery, sortBy]);
 
   const handleRepositoryClick = (repository) => {
-    window.open(repository.html_url, '_blank');
-  };
-
-  const handleAddNote = (repoId) => {
-    addNote(repoId, noteText);
-    setSelectedRepo(null);
-    setNoteText('');
+    navigate(`/repo/${repository.owner.login}/${repository.name}`);
   };
 
   const openNoteModal = (repo) => {
@@ -30,112 +49,208 @@ export const Bookmarks = () => {
     setNoteText(repo.note || '');
   };
 
+  const handleSaveNote = (e) => {
+    e.preventDefault();
+    if (!selectedRepo) return;
+    addNote(selectedRepo.id, noteText.trim());
+    setSelectedRepo(null);
+    setNoteText('');
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(bookmarks, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `github-explorer-bookmarks-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed)) throw new Error('Invalid bookmark JSON format');
+      importBookmarks(parsed);
+      setImportStatus(`Imported bookmarks from ${file.name}.`);
+    } catch {
+      setImportStatus('Could not import file. Make sure it is a valid bookmarks JSON export.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Bookmarked Repositories</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Your saved repositories ({bookmarks.length})
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+            Bookmarked Repositories
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {bookmarks.length} saved {bookmarks.length === 1 ? 'repository' : 'repositories'} stored
+            locally in your browser
           </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json"
+            onChange={handleImport}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Import JSON
+          </button>
+          {bookmarks.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export JSON
+            </button>
+          )}
         </div>
       </div>
 
+      {importStatus && (
+        <div className="surface-card px-4 py-3 text-sm text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/30">
+          {importStatus}
+        </div>
+      )}
+
       {bookmarks.length > 0 && (
-        <div className="max-w-md">
-          <SearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search bookmarks..."
-          />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1 max-w-md">
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search saved repos or notes..."
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <ArrowUpDown className="w-4 h-4 text-slate-400" />
+            <select
+              aria-label="Sort bookmarks"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="dateAdded">Recently Added</option>
+              <option value="stars">Most Stars</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
         </div>
       )}
 
       {filteredBookmarks.length === 0 ? (
-        <div className="text-center py-12">
-          <div className="mx-auto w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-            <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-            </svg>
+        <div className="surface-card text-center py-16 px-6">
+          <div className="mx-auto w-14 h-14 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-center mb-4">
+            <Bookmark className="w-7 h-7 text-slate-400" />
           </div>
-          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
-            {bookmarks.length === 0 ? 'No bookmarks yet' : 'No bookmarks found'}
+          <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-1">
+            {bookmarks.length === 0 ? 'No bookmarks yet' : 'No matching bookmarks'}
           </h3>
-          <p className="text-gray-500 dark:text-gray-400">
-            {bookmarks.length === 0 
-              ? 'Start exploring repositories and bookmark the ones you find interesting'
-              : 'Try adjusting your search query'
-            }
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            {bookmarks.length === 0
+              ? 'Save interesting repositories from the Explore dashboard and attach private notes.'
+              : 'Try adjusting your search query.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {filteredBookmarks.map((repository) => (
-            <div key={repository.id} className="relative">
-              <RepositoryCard
-                repository={repository}
-                onClick={handleRepositoryClick}
-              />
-              <div className="absolute top-4 right-4 flex space-x-2">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openNoteModal(repository);
-                  }}
-                  className="p-1.5 rounded-full bg-blue-100 text-blue-600 hover:bg-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/40"
-                  title="Add note"
+            <RepositoryCard
+              key={repository.id}
+              repository={repository}
+              onClick={handleRepositoryClick}
+              footerExtra={
+                <div
+                  className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <FileText className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeBookmark(repository);
-                  }}
-                  className="p-1.5 rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
-                  title="Remove bookmark"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-              {repository.note && (
-                <div className="mt-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-md">
-                  <p className="text-sm text-yellow-800 dark:text-yellow-200">{repository.note}</p>
+                  {repository.note && (
+                    <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200">
+                      {repository.note}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openNoteModal(repository)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300 transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      {repository.note ? 'Edit Note' : 'Add Note'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeBookmark(repository)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Remove
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
+              }
+            />
           ))}
         </div>
       )}
 
       {/* Note Modal */}
       {selectedRepo && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Add Note to {selectedRepo.name}
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          onClick={() => setSelectedRepo(null)}
+        >
+          <form
+            onSubmit={handleSaveNote}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl"
+          >
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">
+              Note for {selectedRepo.name}
             </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              {selectedRepo.full_name}
+            </p>
             <textarea
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
-              placeholder="Add your notes about this repository..."
-              className="w-full h-32 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Write why this repository is useful, architecture notes, or evaluation remarks..."
+              className="w-full h-32 px-3.5 py-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
-            <div className="flex justify-end space-x-3 mt-4">
+            <div className="flex justify-end gap-2 mt-4">
               <button
+                type="button"
                 onClick={() => setSelectedRepo(null)}
-                className="px-4 py-2 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
+                className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleAddNote(selectedRepo.id)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                type="submit"
+                className="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-xl hover:bg-indigo-700"
               >
                 Save Note
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </div>

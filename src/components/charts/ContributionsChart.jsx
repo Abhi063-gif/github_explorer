@@ -10,25 +10,17 @@ import {
   Legend,
 } from 'chart.js';
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-export const ContributionsChart = ({ data, title = "Top Contributors" }) => {
+export const ContributionsChart = ({ data, title = 'Top Contributors' }) => {
   const chartData = {
-    labels: data.labels || [],
+    labels: data?.labels || [],
     datasets: [
       {
-        label: 'Contributions',
-        data: data.contributions || [],
-        backgroundColor: 'rgba(34, 197, 94, 0.8)',
-        borderColor: 'rgba(34, 197, 94, 1)',
-        borderWidth: 1,
+        label: 'Commits',
+        data: data?.contributions || [],
+        backgroundColor: 'rgba(16, 185, 129, 0.85)',
+        borderRadius: 6,
       },
     ],
   };
@@ -37,36 +29,31 @@ export const ContributionsChart = ({ data, title = "Top Contributors" }) => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: {
-        display: false,
-      },
+      legend: { display: false },
       title: {
-        display: true,
+        display: Boolean(title),
         text: title,
-        font: {
-          size: 16,
-          weight: 'bold',
-        },
+        color: '#94a3b8',
+        font: { size: 13, weight: '600' },
+        padding: { bottom: 12 },
       },
     },
     scales: {
       x: {
-        grid: {
-          display: false,
-        },
+        grid: { display: false },
+        ticks: { color: '#94a3b8', font: { size: 11 } },
       },
       y: {
         beginAtZero: true,
-        grid: {
-          color: 'rgba(156, 163, 175, 0.2)',
-        },
+        grid: { color: 'rgba(148, 163, 184, 0.15)' },
+        ticks: { color: '#94a3b8', font: { size: 11 } },
       },
     },
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-      <div className="h-64">
+    <div className="surface-card p-5">
+      <div className="h-64 w-full">
         <Bar data={chartData} options={options} />
       </div>
     </div>

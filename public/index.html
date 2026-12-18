@@ -4,30 +4,40 @@
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0f172a" />
     <meta
       name="description"
-      content="GitHub Repository Explorer - Discover and analyze trending open source projects"
+      content="GitHub Explorer — Discover, analyze, bookmark, and compare open-source repositories with live GitHub analytics."
     />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <meta property="og:title" content="GitHub Explorer — Open Source Discovery & Analytics" />
+    <meta
+      property="og:description"
+      content="Search repositories, track daily/weekly/monthly trending projects, inspect commit & language analytics, and compare repos side-by-side."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo512.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <title>GitHub Explorer</title>
+    <title>GitHub Explorer — Open Source Discovery & Analytics</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('gh-explorer-dark');
+          var isDark =
+            saved === 'true' ||
+            (saved === null &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
   </body>
-  <script>
-  (function() {
-    const theme = localStorage.getItem('gh-explorer-dark');
-    const isDark = theme === 'true' || (theme === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  })();
-</script>
-
 </html>

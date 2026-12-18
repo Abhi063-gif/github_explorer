@@ -9,8 +9,9 @@ import {
   Title,
   Tooltip,
   Legend,
-  Filler
+  Filler,
 } from 'chart.js';
+import { formatNumber } from '../../utils/formatters';
 
 ChartJS.register(
   CategoryScale,
@@ -23,26 +24,27 @@ ChartJS.register(
   Filler
 );
 
-export const StarsChart = ({ data, title = "Stars Over Time" }) => {
+export const StarsChart = ({
+  data,
+  title = 'Stars Across Top Repositories',
+  datasetLabel = 'Stars',
+}) => {
   const chartData = {
-    labels: data.labels || [],
+    labels: data?.labels || [],
     datasets: [
       {
-        label: 'Stars',
-        data: data.stars || [],
-        borderColor: 'rgb(147, 51, 234)',
-        backgroundColor: 'rgba(147, 51, 234, 0.1)',
-        borderWidth: 3,
+        label: datasetLabel,
+        data: data?.stars || [],
+        borderColor: 'rgb(99, 102, 241)',
+        backgroundColor: 'rgba(99, 102, 241, 0.14)',
+        borderWidth: 2.5,
         fill: true,
-        tension: 0.4,
-        pointBackgroundColor: 'rgb(147, 51, 234)',
-        pointBorderColor: 'rgb(255, 255, 255)',
+        tension: 0.35,
+        pointBackgroundColor: 'rgb(99, 102, 241)',
+        pointBorderColor: '#ffffff',
         pointBorderWidth: 2,
-        pointRadius: 6,
-        pointHoverRadius: 8,
-        pointHoverBackgroundColor: 'rgb(219, 39, 119)',
-        pointHoverBorderColor: 'rgb(255, 255, 255)',
-        pointHoverBorderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 6,
       },
     ],
   };
@@ -51,69 +53,48 @@ export const StarsChart = ({ data, title = "Stars Over Time" }) => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: {
-        display: false,
-      },
+      legend: { display: false },
       title: {
-        display: true,
+        display: Boolean(title),
         text: title,
-        font: {
-          size: 18,
-          weight: 'bold',
-        },
-        color: 'rgb(75, 85, 99)',
-        padding: 20,
+        color: '#94a3b8',
+        font: { size: 13, weight: '600' },
+        padding: { bottom: 12 },
       },
       tooltip: {
-        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-        titleColor: 'rgb(255, 255, 255)',
-        bodyColor: 'rgb(255, 255, 255)',
-        borderColor: 'rgb(147, 51, 234)',
-        borderWidth: 2,
-        cornerRadius: 12,
-        padding: 12,
+        backgroundColor: 'rgba(15, 23, 42, 0.92)',
+        titleColor: '#f8fafc',
+        bodyColor: '#e2e8f0',
+        borderColor: 'rgba(99, 102, 241, 0.5)',
+        borderWidth: 1,
+        cornerRadius: 10,
+        padding: 10,
         displayColors: false,
       },
     },
     scales: {
       x: {
-        grid: {
-          display: false,
-        },
-        ticks: {
-          color: 'rgb(107, 114, 128)',
-          font: {
-            size: 12,
-          },
-        },
+        grid: { display: false },
+        ticks: { color: '#94a3b8', font: { size: 11 }, maxRotation: 35 },
       },
       y: {
         beginAtZero: true,
-        grid: {
-          color: 'rgba(156, 163, 175, 0.2)',
-        },
+        grid: { color: 'rgba(148, 163, 184, 0.15)' },
         ticks: {
-          color: 'rgb(107, 114, 128)',
-          font: {
-            size: 12,
-          },
-          callback: function(value) {
-            if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
-            if (value >= 1000) return `${(value / 1000).toFixed(1)}K`;
-            return value.toString();
-          }
+          color: '#94a3b8',
+          font: { size: 11 },
+          callback: (value) => formatNumber(value),
         },
       },
     },
-    interaction: {
-      intersect: false,
-      mode: 'index',
-    },
+    interaction: { intersect: false, mode: 'index' },
   };
 
   return (
-    <div className="h-80 w-full">
-      <Line data={chartData} options={options} />
+    <div className="surface-card p-5">
+      <div className="h-64 w-full">
+        <Line data={chartData} options={options} />
+      </div>
     </div>
   );
 };

@@ -1,112 +1,161 @@
 import React from 'react';
-import { Star, GitFork, Eye, Calendar } from 'lucide-react';
+import { Star, GitFork, AlertCircle, ExternalLink, GitCompare, Clock } from 'lucide-react';
 import { BookmarkButton } from './BookmarkButton';
+import { useCompare } from '../../context/CompareContext';
+import { formatNumber, formatLanguageColor } from '../../utils/formatters';
+import { formatRelativeTime } from '../../utils/dateHelpers';
 
-export const RepositoryCard = ({ repository, onClick }) => {
+export const RepositoryCard = ({ repository, onClick, footerExtra = null }) => {
   const {
     name,
     description,
     stargazers_count,
     forks_count,
-    watchers_count,
+    open_issues_count,
     language,
     updated_at,
-    owner
+    owner,
+    topics = [],
+    license,
+    html_url,
   } = repository;
 
-  const formatNumber = (num) => {
-    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-    if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
-    return num.toString();
-  };
+  const { isInCompare, toggleCompare } = useCompare();
+  const comparing = isInCompare(repository);
 
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString();
-  };
-
-  const getLanguageColor = (lang) => {
-    const colors = {
-      javascript: 'from-yellow-400 to-yellow-600',
-      python: 'from-blue-500 to-blue-700',
-      java: 'from-red-500 to-red-700',
-      typescript: 'from-blue-600 to-indigo-600',
-      go: 'from-cyan-400 to-cyan-600',
-      rust: 'from-orange-500 to-red-600',
-    };
-    return colors[lang?.toLowerCase()] || 'from-gray-400 to-gray-600';
+  const handleCompareClick = (e) => {
+    e.stopPropagation();
+    toggleCompare(repository);
   };
 
   return (
-    <div className="group relative h-full">
-      {/* Animated Border */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-pink-600 to-purple-600 rounded-2xl blur opacity-20 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-      
-      {/* Main Card */}
-      <div 
-        className="relative backdrop-blur-lg bg-white/80 dark:bg-gray-800/80 rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-500 p-6 cursor-pointer border border-white/20 h-full flex flex-col transform hover:-translate-y-2 hover:scale-[1.02]"
-        onClick={() => onClick(repository)}
-      >
-        {/* Header */}
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center space-x-3 flex-1">
-            <div className="relative">
-              <img
-                src={owner.avatar_url}
-                alt={owner.login}
-                className="w-10 h-10 rounded-full ring-2 ring-white/50 shadow-lg"
-              />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white"></div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-lg text-gray-900 dark:text-white truncate group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-purple-600 group-hover:to-pink-600 group-hover:bg-clip-text transition-all duration-300">
-                {name}
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                {owner.login}
-              </p>
-            </div>
+    <article
+      onClick={() => onClick(repository)}
+      className="group surface-card p-5 cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md transition-all duration-200 flex flex-col h-full"
+    >
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src={owner?.avatar_url}
+            alt={owner?.login || name}
+            loading="lazy"
+            className="w-9 h-9 rounded-full ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
+          />
+          <div className="min-w-0">
+            <h3 className="font-semibold text-base text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+              {name}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {owner?.login}
+            </p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={handleCompareClick}
+            title={comparing ? 'Remove from comparison' : 'Add to comparison'}
+            aria-label={comparing ? 'Remove from comparison' : 'Add to comparison'}
+            className={`p-1.5 rounded-lg transition-colors ${
+              comparing
+                ? 'text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-950/60'
+                : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800'
+            }`}
+          >
+            <GitCompare className="w-4 h-4" />
+          </button>
+
           <BookmarkButton repository={repository} />
-        </div>
 
-        {/* Description */}
-        <p className="text-gray-700 dark:text-gray-300 mb-4 flex-1 line-clamp-3 text-sm leading-relaxed">
-          {description || 'No description available'}
-        </p>
-
-        {/* Stats */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-yellow-500 transition-colors">
-              <Star className="w-4 h-4 mr-1 fill-current" />
-              {formatNumber(stargazers_count)}
-            </div>
-            <div className="flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-blue-500 transition-colors">
-              <GitFork className="w-4 h-4 mr-1" />
-              {formatNumber(forks_count)}
-            </div>
-            <div className="flex items-center text-sm text-gray-600 dark:text-gray-400 hover:text-green-500 transition-colors">
-              <Eye className="w-4 h-4 mr-1" />
-              {formatNumber(watchers_count)}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200/20">
-          <div className="flex items-center space-x-2">
-            {language && (
-              <span className={`px-3 py-1 text-xs font-medium bg-gradient-to-r ${getLanguageColor(language)} text-white rounded-full shadow-lg`}>
-                {language}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center text-xs text-gray-500 dark:text-gray-400">
-            <Calendar className="w-3 h-3 mr-1" />
-            {formatDate(updated_at)}
-          </div>
+          <a
+            href={html_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            title="Open on GitHub"
+            aria-label={`Open ${name} on GitHub`}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </a>
         </div>
       </div>
-    </div>
+
+      {/* Description */}
+      <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2 mb-3 leading-relaxed">
+        {description || 'No description provided for this repository.'}
+      </p>
+
+      {/* Topics */}
+      {topics.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          {topics.slice(0, 3).map((topic) => (
+            <span
+              key={topic}
+              className="px-2 py-0.5 text-[11px] font-medium rounded-md bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300"
+            >
+              {topic}
+            </span>
+          ))}
+          {topics.length > 3 && (
+            <span className="px-1.5 py-0.5 text-[11px] text-slate-400">
+              +{topics.length - 3}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Spacer */}
+      <div className="mt-auto" />
+
+      {/* Metrics row */}
+      <div className="flex items-center flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-400 mb-3">
+        <span className="inline-flex items-center gap-1 font-medium text-slate-800 dark:text-slate-200">
+          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+          {formatNumber(stargazers_count)}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <GitFork className="w-3.5 h-3.5 text-slate-400" />
+          {formatNumber(forks_count)}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <AlertCircle className="w-3.5 h-3.5 text-slate-400" />
+          {formatNumber(open_issues_count)}
+        </span>
+        {license?.spdx_id && license.spdx_id !== 'NOASSERTION' && (
+          <span className="ml-auto px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+            {license.spdx_id}
+          </span>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {language ? (
+            <>
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: formatLanguageColor(language) }}
+              />
+              <span className="truncate font-medium text-slate-700 dark:text-slate-300">
+                {language}
+              </span>
+            </>
+          ) : (
+            <span>Unspecified</span>
+          )}
+        </div>
+
+        <span className="inline-flex items-center gap-1 shrink-0">
+          <Clock className="w-3 h-3" />
+          Updated {formatRelativeTime(updated_at)}
+        </span>
+      </div>
+
+      {footerExtra}
+    </article>
   );
 };

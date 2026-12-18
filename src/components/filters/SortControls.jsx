@@ -1,44 +1,35 @@
 import React from 'react';
-import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { ArrowUp, ArrowDown } from 'lucide-react';
+import { SORT_OPTIONS } from '../../utils/constants';
 
 export const SortControls = ({ sortBy, sortOrder, onSortChange, onOrderChange }) => {
-  const sortOptions = [
-    { value: 'stars', label: 'Stars' },
-    { value: 'forks', label: 'Forks' },
-    { value: 'updated', label: 'Updated' },
-    { value: 'created', label: 'Created' }
-  ];
-
   const toggleOrder = () => {
     onOrderChange(sortOrder === 'desc' ? 'asc' : 'desc');
   };
 
-  const getOrderIcon = () => {
-    if (sortOrder === 'desc') return <ArrowDown className="w-4 h-4" />;
-    if (sortOrder === 'asc') return <ArrowUp className="w-4 h-4" />;
-    return <ArrowUpDown className="w-4 h-4" />;
-  };
-
   return (
-    <div className="flex space-x-2">
+    <div className="flex items-center gap-2">
       <select
+        aria-label="Sort repositories by"
         value={sortBy}
         onChange={(e) => onSortChange(e.target.value)}
-        className="block px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent shadow-sm"
       >
-        {sortOptions.map((option) => (
+        {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            Sort by {option.label}
+            {option.label}
           </option>
         ))}
       </select>
-      
+
       <button
+        type="button"
         onClick={toggleOrder}
-        className="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        title={`Sort ${sortOrder === 'desc' ? 'Ascending' : 'Descending'}`}
+        className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition-colors"
+        title={sortOrder === 'desc' ? 'Descending (click to switch)' : 'Ascending (click to switch)'}
+        aria-label={sortOrder === 'desc' ? 'Sort descending' : 'Sort ascending'}
       >
-        {getOrderIcon()}
+        {sortOrder === 'desc' ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
       </button>
     </div>
   );
